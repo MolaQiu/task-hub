@@ -351,8 +351,8 @@ textarea{resize:vertical;min-height:60px}
 .todo-item-main{display:flex;align-items:flex-start;gap:10px}
 .todo-item.done{background:var(--bg)}
 .todo-item.done .todo-content{text-decoration:line-through;color:var(--text-light)}
-.todo-check{width:18px;height:18px;margin:3px 0 0;flex-shrink:0;cursor:pointer;accent-color:var(--primary)}
-.todo-content{flex:1;min-width:0;font-size:14px;line-height:1.55;color:var(--text);word-break:break-word;white-space:pre-wrap;cursor:pointer}
+.todo-content{flex:1;min-width:0;font-size:14px;line-height:1.55;color:var(--text);word-break:break-word;white-space:pre-wrap;cursor:text;user-select:text}
+.todo-complete-btn{flex-shrink:0;white-space:nowrap;min-height:30px;padding:4px 10px;font-size:12px}
 .todo-actions{display:flex;gap:4px;flex-shrink:0;opacity:.45;transition:opacity .15s}
 .todo-item:hover .todo-actions{opacity:1}
 .todo-actions .btn-icon{width:28px;height:28px;min-height:28px;padding:4px}
@@ -562,6 +562,10 @@ textarea{resize:vertical;min-height:60px}
   .header-right .btn{padding:6px 8px}
   .section-title{font-size:16px}
   .today-item-meta{font-size:11px}
+  .todo-item-main{flex-wrap:wrap}
+  .todo-content{flex:1 1 100%}
+  .todo-complete-btn{margin-left:auto}
+  .todo-actions{opacity:1}
 }
 </style>
 </head>
@@ -810,7 +814,7 @@ textarea{resize:vertical;min-height:60px}
         <div class="todo-toolbar">
           <span class="todo-stat">共 <strong id="todoTotal">0</strong> 条 · 未完成 <strong id="todoPending">0</strong> 条</span>
           <label class="filter-toggle">
-            <input type="checkbox" id="hideDoneTodoChk">
+            <input type="checkbox" id="hideDoneTodoChk" checked>
             隐藏已完成
           </label>
         </div>
@@ -1165,7 +1169,7 @@ var selectedNoteColor = "yellow";
 /* 每日待办 */
 var todos = [];
 var editingTodoId = null;
-var hideDoneTodos = false;
+var hideDoneTodos = true;
 /* 默认落地页：每日待办（导航第一项） */
 var currentView = "todos";
 var THEME_KEY = "wb_task_hub_theme";
@@ -1607,8 +1611,8 @@ function todoProgressHtml(t) {
 function todoItemHtml(t) {
   return '<div class="todo-item'+(t.done?" done":"")+'" data-id="'+t.id+'">'+
     '<div class="todo-item-main">'+
-      '<input type="checkbox" class="todo-check js-todo-toggle" data-id="'+t.id+'"'+(t.done?" checked":"")+' title="标记完成/未完成">'+
-      '<div class="todo-content js-todo-toggle" data-id="'+t.id+'" title="点击切换完成状态">'+escapeHtml(t.content)+'</div>'+
+      '<div class="todo-content">'+escapeHtml(t.content)+'</div>'+
+      '<button class="btn btn-sm '+(t.done?"btn-secondary":"btn-primary")+' todo-complete-btn js-todo-toggle" data-id="'+t.id+'" type="button">'+(t.done?"恢复":"完成")+'</button>'+
       '<div class="todo-actions">'+
         '<button class="btn btn-icon js-todo-edit" data-id="'+t.id+'" title="编辑" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.12 2.12 0 013 3L12 15l-4 1 1-4 9.5-9.5z" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'+
         '<button class="btn btn-icon delete js-todo-delete" data-id="'+t.id+'" title="删除" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'+
@@ -3528,6 +3532,7 @@ function bindEvents() {
   syncTodoQuickBtns();
   var hideDoneChk = document.getElementById("hideDoneTodoChk");
   if(hideDoneChk) {
+    hideDoneChk.checked = hideDoneTodos;
     hideDoneChk.addEventListener("change", function(e){
       hideDoneTodos = !!e.target.checked;
       renderTodos();
@@ -3851,9 +3856,11 @@ function bindEvents() {
       return;
     }
 
-    // 每日待办：勾选完成（复选框或点击内容）
+    // 每日待办：只有独立「完成 / 恢复」按钮能切换状态，内容区不参与点击
     var todoToggle = e.target.closest(".js-todo-toggle");
     if(todoToggle) {
+      e.preventDefault();
+      e.stopPropagation();
       toggleTodoDone(parseInt(todoToggle.getAttribute("data-id")));
       return;
     }
